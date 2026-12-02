@@ -11,6 +11,7 @@ namespace PracticeMode
         public static readonly int channelToChartSyncOffset = 5;
 
         public static float songTrackerPosition;
+        public static double lastFixedTime;
         // public static readonly float syncOffsetMultiplier = Time.fixedDeltaTime / 0.8f;
         // public static readonly float maxSyncRange = 15;
 

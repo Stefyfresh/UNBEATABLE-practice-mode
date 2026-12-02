@@ -121,32 +121,37 @@ namespace PracticeMode
             if (__instance.pausePosition != -1f) __instance.pitch = 1f - Mathf.Min(1f, (__instance.currentPosition - __instance.pausePosition) / __instance.pauseLength);
             else __instance.pitch = 1f;
 
-
-
-            // Get paused state
-            __instance.instance.getPaused(out bool paused);
-
-            // Get actual song position
-            float currentTimelinePos = AudioSettingController.GetCustomPosition(__instance);
-
-            // Get corrected deltaTime
-            float correctionFactor = (Time.timeScale == 0) ? 0 : __instance.TimeScale / Time.timeScale;
-
-            // Update position
-            // Time.unscaledDeltaTime * __instance.TimeScale instead of Time.deltaTime to fix the end slowdown
-            AudioSettingController.songTrackerPosition += 1000 * Time.deltaTime * correctionFactor * __instance.pitch;
-
-            // Update position directly when error is high
-            if (currentTimelinePos > 0 && Math.Abs(currentTimelinePos - AudioSettingController.songTrackerPosition) >= 125 && !paused)
+            if (AudioSettingController.lastFixedTime != Time.fixedTimeAsDouble)
             {
-                AudioSettingController.songTrackerPosition = currentTimelinePos;
-            }
+                // Get paused state
+                __instance.instance.getPaused(out bool paused);
 
-            if (currentTimelinePos > 0 && !paused) AudioSettingController.songTrackerPosition = Mathf.SmoothDamp(AudioSettingController.songTrackerPosition, currentTimelinePos, ref __instance.currentCorrectionVelocity, 0.30f);
+                // Get actual song position
+                float currentTimelinePos = AudioSettingController.GetCustomPosition(__instance);
+
+                // Get corrected deltaTime
+                float correctionFactor = (Time.timeScale == 0) ? 0 : __instance.TimeScale / Time.timeScale;
+
+                // Update position
+                // Time.unscaledDeltaTime * __instance.TimeScale instead of Time.deltaTime to fix the end slowdown
+                AudioSettingController.songTrackerPosition += 1000 * Time.deltaTime * correctionFactor * __instance.pitch;
+
+                // Update position directly when error is high
+                if (currentTimelinePos > 0 && Math.Abs(currentTimelinePos - AudioSettingController.songTrackerPosition) >= 125 && !paused)
+                {
+                    AudioSettingController.songTrackerPosition = currentTimelinePos;
+                    __instance.currentCorrectionVelocity = 0;
+                }
+
+                if (currentTimelinePos > 0 && !paused) AudioSettingController.songTrackerPosition = Mathf.SmoothDamp(AudioSettingController.songTrackerPosition, currentTimelinePos, ref __instance.currentCorrectionVelocity, 0.30f);
+            }
 
 
             // Perform rounding
             __instance.currentPosition = Mathf.RoundToInt(AudioSettingController.songTrackerPosition);
+
+            // Update past time
+            AudioSettingController.lastFixedTime = Time.fixedTimeAsDouble;
 
 
 
@@ -173,6 +178,51 @@ namespace PracticeMode
                 }
             }
             return false;
+        }
+    }
+
+
+
+    [HarmonyPatch(typeof(RhythmController))]
+    [HarmonyPatch(nameof(RhythmController.OnDestroy))]
+    internal class ControllerOnDestroyPatch
+    {
+        static void Postfix()
+        {
+            AudioSettingController.songTrackerPosition = 0;
+        }
+    }
+
+
+
+    [HarmonyPatch(typeof(RhythmTracker), MethodType.Constructor, [typeof(EventReference)])]
+    internal class RhythmTrackerCtorPatch1
+    {
+        static void Postfix()
+        {
+            AudioSettingController.songTrackerPosition = 0;
+        }
+    }
+
+
+
+    [HarmonyPatch(typeof(RhythmTracker), MethodType.Constructor, [typeof(EventReference), typeof(float)])]
+    internal class RhythmTrackerCtorPatch2
+    {
+        static void Postfix()
+        {
+            AudioSettingController.songTrackerPosition = 0;
+        }
+    }
+
+
+
+    [HarmonyPatch(typeof(RhythmTracker), MethodType.Constructor, [typeof(EventReference), typeof(EventReference), typeof(float)])]
+    internal class RhythmTrackerCtorPatch3
+    {
+        static void Postfix()
+        {
+            AudioSettingController.songTrackerPosition = 0;
         }
     }
 

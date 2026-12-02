@@ -24,7 +24,7 @@ namespace PracticeMode
     {
         public const string PLUGIN_GUID = "com.stefyfresh.PracticeMode";
         public const string PLUGIN_NAME = "Practice Mode";
-        public const string PLUGIN_VERSION = "1.3.2";
+        public const string PLUGIN_VERSION = "1.3.4";
         internal static new ManualLogSource Logger;
         public static readonly string settingsFilePath = "practice-mode-settings.txt";
 
